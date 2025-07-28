@@ -376,7 +376,7 @@ const HomeScreen = ({ navigation }) => {
       {/* AdMob Banner Ad */}
       <BannerAd
         size={BannerAdSize.BANNER}
-        unitId={TestIds.BANNER} // This is Google's test ad unit ID
+        unitId="ca-app-pub-6296876319188335/4643660812" // This is Google's test ad unit ID
         requestOptions={{
           requestNonPersonalizedAdsOnly: false
         }}

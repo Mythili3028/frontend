@@ -4,7 +4,7 @@
     "slug": "home-zest",
     "icon": "./assets/icon.png",
     "owner": "govardhan30",
-    "version": "3.0.0",
+    "version": "4.0.0",
     "sdkVersion": "53.0.0",
     "platforms": [
       "ios",
@@ -40,7 +40,7 @@
         "backgroundColor": "#FFFFFF"
       },
       "package": "com.govardhan30.homezest",
-      "versionCode": 20,
+      "versionCode": 21,
       "config": {
         "googleMaps": {
           "apiKey": "AIzaSyA_Dun255HHND3b_lX5N05zvGT77NhDeCI"

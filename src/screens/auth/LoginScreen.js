@@ -75,7 +75,6 @@ const LoginScreen = ({ navigation }) => {
             <TextInput
               style={styles.input}
               placeholder="Email or Phone Number"
-              placeholderTextColor="#888"
               value={emailOrPhone}
               onChangeText={setEmailOrPhone}
               keyboardType="default"
@@ -89,7 +88,7 @@ const LoginScreen = ({ navigation }) => {
             <TextInput
               style={styles.input}
               placeholder="Password"
-              placeholderTextColor="#888"
+              placeholderTextColor="#999"
               secureTextEntry={!showPassword}
               value={password}
               onChangeText={setPassword}

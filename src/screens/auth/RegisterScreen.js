@@ -125,7 +125,6 @@ const RegisterScreen = ({ navigation }) => {
             <TextInput
               style={styles.input}
               placeholder="Full Name"
-              placeholderTextColor="#888"
               value={name}
               onChangeText={setName}
               onBlur={validateName}
@@ -138,7 +137,6 @@ const RegisterScreen = ({ navigation }) => {
             <TextInput
               style={styles.input}
               placeholder="Email Address"
-              placeholderTextColor="#888"
               keyboardType="email-address"
               autoCapitalize="none"
               value={email}
@@ -153,7 +151,6 @@ const RegisterScreen = ({ navigation }) => {
             <TextInput
               style={styles.input}
               placeholder="Phone Number"
-              placeholderTextColor="#888"
               keyboardType="phone-pad"
               value={phone}
               onChangeText={setPhone}
@@ -167,7 +164,7 @@ const RegisterScreen = ({ navigation }) => {
             <TextInput
               style={styles.input}
               placeholder="Password"
-              placeholderTextColor="#888"
+              placeholderTextColor="#999"
               secureTextEntry={!showPassword}
               value={password}
               onChangeText={setPassword}
@@ -188,7 +185,7 @@ const RegisterScreen = ({ navigation }) => {
             <TextInput
               style={styles.input}
               placeholder="Confirm Password"
-              placeholderTextColor="#888"
+              placeholderTextColor="#999"
               secureTextEntry={!showConfirmPassword}
               value={confirmPassword}
               onChangeText={setConfirmPassword}
