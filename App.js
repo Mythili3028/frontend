@@ -32,23 +32,27 @@ export default function App() {
   const [userToken, setUserToken] = useState(null);
   const navigationRef = useRef(null);
   
-  // Fast startup - only check token, defer everything else
+  // INSTANT startup - absolutely no blocking operations
   useEffect(() => {
     const bootstrapAsync = async () => {
       try {
+        console.log('⚡ App startup: instant mode');
         // Only get user token - this is fast
         const token = await AsyncStorage.getItem('userToken');
         setUserToken(token);
+        console.log('🔑 Token loaded, UI ready');
         
-        // Defer notification setup to avoid blocking startup
+        // Defer ALL heavy operations to after UI renders
         setTimeout(() => {
+          console.log('🔄 Starting background setup...');
           setupNotifications(token);
-        }, 100);
+        }, 1000); // Increased delay to ensure UI renders first
         
       } catch (e) {
-        console.log('Failed to load token', e);
+        console.log('❌ Failed to load token', e);
       } finally {
-        // Set loading to false immediately after token check
+        // Set loading to false IMMEDIATELY - no waiting
+        console.log('✅ App ready to render');
         setIsLoading(false);
       }
     };
@@ -56,13 +60,17 @@ export default function App() {
     bootstrapAsync();
   }, []);
   
-  // Separate function for notification setup (non-blocking)
+  // Separate function for notification setup (completely non-blocking)
   const setupNotifications = async (token) => {
     try {
-      // Reliably register the push token in the background
-      await ExpoNotificationService.registerPushToken();
+      console.log('🔔 Setting up notifications (background)');
       
-      // Set up notification listeners
+      // Don't await - let it run completely in background
+      ExpoNotificationService.registerPushToken().catch(error => {
+        console.log('⚠️ Push token registration failed:', error);
+      });
+      
+      // Set up notification listeners (safe, no network calls)
       ExpoNotificationService.setupNotificationListeners(
         // Handle notification received while app is in foreground
         notification => {

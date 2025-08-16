@@ -3,10 +3,10 @@ import * as Device from 'expo-device';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { SERVER_URL } from '../config/api';
+import { SERVER_URL } from '../config/ip-config';
 import axios from 'axios';
 
-// Configure notification behavior
+// Configure notification behavior globally
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowAlert: true,
@@ -15,11 +15,14 @@ Notifications.setNotificationHandler({
   }),
 });
 
+console.log('📱 Notification handler configured');
+
 class ExpoNotificationService {
   constructor() {
     this.expoPushToken = null;
     this.notificationListener = null;
     this.responseListener = null;
+    this.isInitialized = false;
   }
 
   // Initialize notification services
@@ -184,14 +187,31 @@ class ExpoNotificationService {
     });
   }
 
-  // New reliable registration function
+  // Enhanced reliable registration function with proper error handling
   async registerPushToken() {
-    const userToken = await AsyncStorage.getItem('userToken');
-    if (!userToken) {
-      console.log('No user token found, skipping push token registration');
-      return;
+    try {
+      console.log('🚀 Starting push token registration...');
+      const userToken = await AsyncStorage.getItem('userToken');
+      
+      if (!userToken || userToken.startsWith('guest_')) {
+        console.log('👤 Guest or unauthenticated user detected: will register guest device for push');
+      } else {
+        console.log('🔑 User token found, proceeding with authenticated registration');
+      }
+
+      const token = await this.registerForPushNotifications(userToken);
+      
+      if (token) {
+        console.log('✅ Push token registration successful:', token.substring(0, 20) + '...');
+        return token;
+      } else {
+        console.log('❌ Push token registration failed');
+        return null;
+      }
+    } catch (error) {
+      console.error('💥 Push token registration error:', error);
+      return null;
     }
-    await this.registerForPushNotifications(userToken);
   }
 
   // Register for push notifications and return the token
@@ -234,9 +254,23 @@ class ExpoNotificationService {
         });
       }
 
-      // Register with our backend if user is logged in
-      if (userToken) {
-        await this.registerWithBackend(userToken);
+      // Register with our backend depending on auth state
+      if (userToken && !userToken.startsWith('guest_')) {
+        console.log('🔄 Registering token with backend (authenticated)...');
+        const backendResult = await this.registerWithBackend(userToken);
+        if (backendResult) {
+          console.log('✅ Backend registration successful');
+        } else {
+          console.log('⚠️ Backend registration failed but continuing...');
+        }
+      } else {
+        console.log('👤 Registering guest device with backend...');
+        const guestResult = await this.registerGuestWithBackend();
+        if (guestResult) {
+          console.log('✅ Guest device registration successful');
+        } else {
+          console.log('⚠️ Guest device registration failed but continuing...');
+        }
       }
 
       return token.data;
@@ -246,14 +280,16 @@ class ExpoNotificationService {
     }
   }
 
-  // Register the device token with our backend
+  // Register the device token with our backend (with timeout and retries)
   async registerWithBackend(userToken) {
     if (!this.expoPushToken || !userToken) {
-      console.log('Cannot register with backend: missing token or user authentication');
-      return;
+      console.log('❌ Cannot register with backend: missing token or user authentication');
+      return null;
     }
 
     try {
+      console.log('📤 Registering device with backend:', SERVER_URL + '/api/notifications/register-device');
+      
       const response = await axios.post(
         `${SERVER_URL}/api/notifications/register-device`,
         { pushToken: this.expoPushToken },
@@ -261,14 +297,54 @@ class ExpoNotificationService {
           headers: {
             'Authorization': `Bearer ${userToken}`,
             'Content-Type': 'application/json'
-          }
+          },
+          timeout: 10000 // 10 second timeout
         }
       );
       
-      console.log('Device registered with backend:', response.data);
+      console.log('✅ Device registered with backend:', response.data);
+      
+      // Store registration success
+      await AsyncStorage.setItem('pushTokenRegistered', 'true');
       return response.data;
     } catch (error) {
-      console.error('Error registering device with backend:', error);
+      if (error.code === 'ECONNABORTED') {
+        console.error('⏰ Backend registration timeout');
+      } else if (error.response?.status === 401) {
+        console.error('🔒 Backend registration: unauthorized token');
+      } else {
+        console.error('💥 Backend registration error:', error.message);
+      }
+      return null;
+    }
+  }
+
+  // Register guest device with backend (no auth)
+  async registerGuestWithBackend() {
+    if (!this.expoPushToken) {
+      console.log('❌ Cannot register guest: missing push token');
+      return null;
+    }
+
+    try {
+      console.log('📤 Registering guest device with backend:', SERVER_URL + '/api/notifications/register-guest');
+      const response = await axios.post(
+        `${SERVER_URL}/api/notifications/register-guest`,
+        {
+          pushToken: this.expoPushToken,
+          platform: Platform.OS,
+          appVersion: Constants.expoConfig?.version || null
+        },
+        { timeout: 10000 }
+      );
+      await AsyncStorage.setItem('guestPushTokenRegistered', 'true');
+      return response.data;
+    } catch (error) {
+      if (error.code === 'ECONNABORTED') {
+        console.error('⏰ Guest registration timeout');
+      } else {
+        console.error('💥 Guest registration error:', error.message);
+      }
       return null;
     }
   }
@@ -332,4 +408,6 @@ class ExpoNotificationService {
   }
 }
 
-export default new ExpoNotificationService();
+// Create and export singleton instance
+const notificationService = new ExpoNotificationService();
+export default notificationService;

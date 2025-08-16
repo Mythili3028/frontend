@@ -4,7 +4,7 @@
     "slug": "home-zest",
     "icon": "./assets/icon.png",
     "owner": "govardhan30",
-    "version": "4.0.0",
+    "version": "4.1.0",
     "sdkVersion": "53.0.0",
     "platforms": [
       "ios",
@@ -40,7 +40,7 @@
         "backgroundColor": "#FFFFFF"
       },
       "package": "com.govardhan30.homezest",
-      "versionCode": 21,
+      "versionCode": 22,
       "config": {
         "googleMaps": {
           "apiKey": "AIzaSyA_Dun255HHND3b_lX5N05zvGT77NhDeCI"
@@ -61,14 +61,7 @@
     },
     "plugins": [
       "expo-font",
-      "expo-web-browser",
-      [
-        "react-native-google-mobile-ads",
-        {
-          "androidAppId": "ca-app-pub-6296876319188335~6779989129",
-          "iosAppId": "ca-app-pub-6296876319188335~6779989129"
-        }
-      ]
+      "expo-web-browser"
     ]
   }
 }

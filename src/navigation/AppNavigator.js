@@ -19,16 +19,23 @@ const AppNavigator = () => {
   const [isFirstLaunch, setIsFirstLaunch] = useState(null);
   const [error, setError] = useState(null);
 
-  // 2. First useEffect - check login status
+  // 2. First useEffect - check login status (NON-BLOCKING)
   useEffect(() => {
     const bootstrapAsync = async () => {
       try {
-        await isLoggedIn();
-        console.log('AppNavigator initialized, login status checked');
+        // Don't await isLoggedIn - let it run in background
+        // This prevents blocking startup for 5-30 seconds
+        console.log('🚀 Starting non-blocking login check...');
+        isLoggedIn().catch(error => {
+          console.error('Background login check failed:', error);
+          // Don't set error state - app should still work
+        });
+        console.log('✅ AppNavigator initialized (non-blocking)');
       } catch (error) {
         console.error('Login check error:', error);
-        setError('Failed to check login status: ' + error.message);
+        // Don't block startup even if login check fails
       } finally {
+        // Set initializing to false immediately
         setInitializing(false);
       }
     };

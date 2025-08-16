@@ -16,7 +16,6 @@ import { Ionicons, MaterialIcons, FontAwesome } from '@expo/vector-icons';
 import axios from 'axios';
 import { SERVER_URL } from '../config/ip-config';
 // Components
-import { BannerAd, BannerAdSize, TestIds } from 'react-native-google-mobile-ads';
 import PropertyCard from '../components/PropertyCard';
 
 const HomeScreen = ({ navigation }) => {
@@ -374,15 +373,7 @@ const HomeScreen = ({ navigation }) => {
         </View>
       )}
       {/* AdMob Banner Ad */}
-      <BannerAd
-        size={BannerAdSize.BANNER}
-        unitId="ca-app-pub-6296876319188335/4643660812" // This is Google's test ad unit ID
-        requestOptions={{
-          requestNonPersonalizedAdsOnly: false
-        }}
-        onAdLoaded={() => console.log('Ad loaded successfully')}
-        onAdFailedToLoad={(error) => console.log('AdMob error:', error)}
-      />
+
     </View>
   );
 };

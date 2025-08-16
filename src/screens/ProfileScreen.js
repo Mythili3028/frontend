@@ -6,7 +6,6 @@ import { SERVER_URL } from '../config/ip-config';
 import { Ionicons } from '@expo/vector-icons';
 import { AuthContext } from '../context/AuthContext';
 import axios from 'axios';
-import { BannerAd, BannerAdSize, TestIds } from 'react-native-google-mobile-ads';
 
 const ProfileScreen = ({ navigation }) => {
   const { user, userToken, logout, setUser } = useContext(AuthContext);
@@ -312,15 +311,7 @@ const ProfileScreen = ({ navigation }) => {
           </View>
         </TouchableOpacity>
       </View>
-      <BannerAd
-        size={BannerAdSize.LARGE_BANNER}
-        unitId="ca-app-pub-6296876319188335/4643660812" // This is Google's test ad unit ID
-        requestOptions={{
-          requestNonPersonalizedAdsOnly: false
-        }}
-        onAdLoaded={() => console.log('Ad loaded successfully')}
-        onAdFailedToLoad={(error) => console.log('AdMob error:', error)}
-      />
+
     </ScrollView>
   );
 };

@@ -3,7 +3,6 @@ import { StyleSheet, View, Text, TouchableOpacity, ActivityIndicator } from 'rea
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { AuthContext } from '../../context/AuthContext';
-import { BannerAd, BannerAdSize, TestIds } from 'react-native-google-mobile-ads';
 
 const WelcomeScreen = ({ navigation }) => {
   const authCtx = useContext(AuthContext);
@@ -34,15 +33,7 @@ const WelcomeScreen = ({ navigation }) => {
           <Text style={styles.tagline}>Find your dream property</Text>
         </View>
 
-        <BannerAd
-          size={BannerAdSize.MEDIUM_RECTANGLE}
-          unitId="ca-app-pub-6296876319188335/4643660812"// This is Google's test ad unit ID
-          requestOptions={{
-            requestNonPersonalizedAdsOnly: false
-          }}
-          onAdLoaded={() => console.log('Ad loaded successfully')}
-          onAdFailedToLoad={(error) => console.log('AdMob error:', error)}
-        />
+
 
         <View style={styles.buttonContainer}>
           <TouchableOpacity

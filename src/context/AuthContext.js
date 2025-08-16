@@ -12,7 +12,7 @@ export const AuthProvider = ({ children }) => {
   const [userToken, setUserToken] = useState(null);
   const [user, setUser] = useState(null);
   const [error, setError] = useState(null);
-  const [isInitialized, setIsInitialized] = useState(false);
+  const [isInitialized, setIsInitialized] = useState(true); // Start as initialized to not block UI
 
   // Set up axios defaults - only when needed
   useEffect(() => {
@@ -23,26 +23,41 @@ export const AuthProvider = ({ children }) => {
     }
   }, [userToken]);
 
-  // Initialize auth state from storage (fast, non-blocking)
+  // Initialize auth state from storage (optimized for instant startup)
   useEffect(() => {
     const initializeAuth = async () => {
       try {
+        console.log('🔑 Fast auth initialization starting...');
+        // Use Promise.all for concurrent reads (faster)
         const [storedToken, storedUser] = await Promise.all([
           AsyncStorage.getItem('userToken'),
           AsyncStorage.getItem('userData')
         ]);
         
         if (storedToken && storedUser) {
-          setUserToken(storedToken);
-          setUser(JSON.parse(storedUser));
+          try {
+            const userData = JSON.parse(storedUser);
+            setUserToken(storedToken);
+            setUser(userData);
+            console.log('⚡ Auth restored from storage:', userData.name || userData.email);
+          } catch (parseError) {
+            console.error('📱 Corrupted user data, clearing:', parseError);
+            // Clear corrupted data
+            await Promise.all([
+              AsyncStorage.removeItem('userToken'),
+              AsyncStorage.removeItem('userData')
+            ]);
+          }
+        } else {
+          console.log('🔓 No stored credentials found');
         }
       } catch (error) {
-        console.error('Failed to initialize auth:', error);
-      } finally {
-        setIsInitialized(true);
+        console.error('❌ Failed to initialize auth:', error);
       }
+      // Don't change isInitialized - it's already true for instant startup
     };
     
+    // Run initialization immediately but don't block UI
     initializeAuth();
   }, []);
 
@@ -299,41 +314,81 @@ export const AuthProvider = ({ children }) => {
   const isLoggedIn = async () => {
     try {
       setIsLoading(true);
+      console.log('🔐 Checking login status...');
       
       // Retrieve stored data
       const storedToken = await AsyncStorage.getItem('userToken');
       const storedUserData = await AsyncStorage.getItem('userData');
+      console.log('📱 Stored token exists:', !!storedToken);
+      console.log('📱 Stored user data exists:', !!storedUserData);
       
       if (storedToken && storedUserData) {
-        const userData = JSON.parse(storedUserData);
+        let userData;
+        try {
+          userData = JSON.parse(storedUserData);
+        } catch (parseError) {
+          console.error('📱 Failed to parse stored user data:', parseError);
+          // Clear corrupted data
+          await AsyncStorage.removeItem('userToken');
+          await AsyncStorage.removeItem('userData');
+          setIsLoading(false);
+          return false;
+        }
+        
+        // Skip verification for guest users
+        if (storedToken.startsWith('guest_token_')) {
+          console.log('🚀 Guest user detected, skipping server verification');
+          setUserToken(storedToken);
+          setUser(userData);
+          setIsLoading(false);
+          return true;
+        }
         
         // Verify token validity with server
         try {
+          const VERIFY_TIMEOUT_MS = 5000; // keep startup snappy
+          const start = Date.now();
           const response = await axios.get(`${SERVER_URL}/api/users/me`, {
             headers: {
               'Authorization': `Bearer ${storedToken}`
-            }
+            },
+            timeout: VERIFY_TIMEOUT_MS,
           });
+          console.log(`✅ Token verification finished in ${Date.now() - start}ms`);
           
           // If token is valid, update with fresh user data
           if (response.data && response.data._id) {
-            // Set the user data directly from the response
+            // Update stored user data with fresh data
+            await AsyncStorage.setItem('userData', JSON.stringify(response.data));
+            
             setUserToken(storedToken);
             setUser(response.data);
-            console.log('User authenticated with valid token:', response.data.name);
+            console.log('🚀 User authenticated with valid token:', response.data.name);
             setIsLoading(false);
             return true;
           }
         } catch (serverError) {
-          console.log('Token verification failed:', serverError.message);
+          console.log('⚠️ Token verification failed:', serverError.message);
+          if (serverError.code === 'ECONNABORTED') {
+            console.log('⏱️ Token verification timed out, falling back to stored credentials.');
+          }
           
-          // Ensure userData has the correct structure with _id at the top level
+          // Check if token might be expired (401 error)
+          if (serverError.response?.status === 401) {
+            console.log('🔒 Token appears expired, clearing credentials');
+            await AsyncStorage.removeItem('userToken');
+            await AsyncStorage.removeItem('userData');
+            setIsLoading(false);
+            return false;
+          }
+          
+          // For network errors, use stored data but don't refresh it
+          console.log('🌐 Network error, using cached credentials');
           const normalizedUserData = {
             ...userData,
             _id: userData._id || (userData.user && userData.user._id)
           };
           
-          // If server check fails, still use stored data but mark for refresh
           setUserToken(storedToken);
           setUser(normalizedUserData);
           setIsLoading(false);

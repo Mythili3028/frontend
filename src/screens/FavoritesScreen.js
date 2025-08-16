@@ -15,7 +15,6 @@ import axios from 'axios';
 import { SERVER_URL } from '../config/ip-config';
 import { AuthContext } from '../context/AuthContext';
 import { FavoritesContext } from '../context/FavoritesContext';
-import { BannerAd, BannerAdSize, TestIds } from 'react-native-google-mobile-ads';
 // Components
 import PropertyCard from '../components/PropertyCard';
 
@@ -113,15 +112,6 @@ const FavoritesScreen = ({ navigation }) => {
             <Text style={styles.headerCount}>{favoriteProperties.length} properties</Text>
           </View>
         }
-      />
-      <BannerAd
-        size={BannerAdSize.BANNER}
-        unitId="ca-app-pub-6296876319188335/4643660812" // This is Google's test ad unit ID
-        requestOptions={{
-          requestNonPersonalizedAdsOnly: false
-        }}
-        onAdLoaded={() => console.log('Ad loaded successfully')}
-        onAdFailedToLoad={(error) => console.log('AdMob error:', error)}
       />
     </View>
   );

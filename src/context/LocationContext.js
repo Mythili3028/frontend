@@ -11,9 +11,13 @@ export const LocationProvider = ({ children }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    requestLocationPermission();
-  }, []);
+  // DON'T request location on startup - defer to when actually needed
+  // This prevents blocking app startup for 10-30 seconds
+  // Location will be requested when user actually needs it (maps, etc.)
+  
+  // useEffect(() => {
+  //   requestLocationPermission();
+  // }, []);
 
   const requestLocationPermission = async () => {
     setIsLoading(true);
@@ -24,14 +28,16 @@ export const LocationProvider = ({ children }) => {
       
       if (status === 'granted') {
         setLocationPermission(true);
-        getCurrentLocation();
+        // Only get location if permission granted
+        await getCurrentLocation();
       } else {
         setLocationPermission(false);
         setError('Location permission denied');
+        console.log('⚠️ Location permission denied by user');
       }
     } catch (error) {
       setError('Failed to request location permission');
-      console.log('Location permission error:', error);
+      console.log('❌ Location permission error:', error);
     } finally {
       setIsLoading(false);
     }

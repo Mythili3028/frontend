@@ -20,7 +20,6 @@ import axios from 'axios';
 import { SERVER_URL } from '../config/ip-config';
 import PropertyCard from '../components/PropertyCard';
 import * as Location from 'expo-location';
-import { BannerAd, BannerAdSize, TestIds } from 'react-native-google-mobile-ads';
 const { width, height } = Dimensions.get('window');
 
 const formatPrice = (price) => {
@@ -853,15 +852,7 @@ const PropertyListingScreen = ({ route, navigation }) => {
           </View>
         )}
       </View>
-      <BannerAd
-        size={BannerAdSize.BANNER}
-        unitId="ca-app-pub-6296876319188335/4643660812" // This is Google's test ad unit ID
-        requestOptions={{
-          requestNonPersonalizedAdsOnly: false
-        }}
-        onAdLoaded={() => console.log('Ad loaded successfully')}
-        onAdFailedToLoad={(error) => console.log('AdMob error:', error)}
-      />
+
     </View>
   );
 };

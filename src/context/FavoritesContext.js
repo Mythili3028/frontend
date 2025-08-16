@@ -7,7 +7,8 @@ export const FavoritesContext = createContext();
 export const FavoritesProvider = ({ children }) => {
   const [favorites, setFavorites] = useState([]); // array of property IDs
   const [favoriteProperties, setFavoriteProperties] = useState([]); // array of property objects
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false); // Start as false, don't block startup
+  const [initialized, setInitialized] = useState(false);
 
   // Helper to fetch full property objects for given IDs
   const fetchFavoriteProperties = async (ids) => {
@@ -28,29 +29,42 @@ export const FavoritesProvider = ({ children }) => {
     }
   };
 
-  // Load favorites from backend on app start or login
-  useEffect(() => {
-    const fetchFavoritesFromBackend = async () => {
-      setLoading(true);
-      try {
-        const response = await axios.get(`${SERVER_URL}/api/properties/favorites`);
-        const properties = Array.isArray(response.data) ? response.data.filter(p => p && p._id) : [];
-        const ids = properties.map(p => p._id);
-        setFavorites(ids);
-        setFavoriteProperties(properties);
-      } catch (error) {
-        console.error('Error fetching favorites from backend:', error);
-        setFavorites([]);
-        setFavoriteProperties([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchFavoritesFromBackend();
-  }, []);
+  // DON'T load favorites on startup - this blocks app for 30+ seconds!
+  // Initialize on-demand when user actually accesses favorites
+  // This prevents blocking app startup
+  
+  // Initialize favorites when actually needed (lazy loading)
+  const initializeFavorites = async () => {
+    if (initialized) return; // Already initialized
+    
+    setLoading(true);
+    try {
+      console.log('❤️ Initializing favorites (lazy load)...');
+      const response = await axios.get(`${SERVER_URL}/api/properties/favorites`, {
+        timeout: 8000 // Reasonable timeout
+      });
+      const properties = Array.isArray(response.data) ? response.data.filter(p => p && p._id) : [];
+      const ids = properties.map(p => p._id);
+      setFavorites(ids);
+      setFavoriteProperties(properties);
+      setInitialized(true);
+      console.log(`✅ Favorites loaded: ${ids.length} items`);
+    } catch (error) {
+      console.error('❌ Error fetching favorites from backend:', error);
+      setFavorites([]);
+      setFavoriteProperties([]);
+      setInitialized(true); // Still mark as initialized to avoid retries
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Check if a property is in favorites
   const isFavorite = (propertyId) => {
+    // Trigger lazy initialization on first access
+    if (!initialized && !loading) {
+      initializeFavorites();
+    }
     return favorites.includes(propertyId);
   };
 
@@ -126,7 +140,10 @@ export const FavoritesProvider = ({ children }) => {
         favoriteProperties,
         isFavorite,
         toggleFavorite,
-        getFavoriteProperties,
+        setFavoriteProperties,
+        loading,
+        initializeFavorites,
+        initialized,
         reloadFavorites,
         loading
       }}
