@@ -128,6 +128,14 @@ export const AuthProvider = ({ children }) => {
       await AsyncStorage.setItem('userToken', token);
       await AsyncStorage.setItem('userData', JSON.stringify(userData));
       
+      // Register for push notifications
+      try {
+        await ExpoNotificationService.registerPushToken();
+      } catch (notificationError) {
+        console.error('Failed to register for push notifications:', notificationError);
+        // Continue with registration even if push registration fails
+      }
+      
       setIsLoading(false);
       return true;
     } catch (error) {

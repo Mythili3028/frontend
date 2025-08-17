@@ -46,7 +46,7 @@ export default function App() {
         setTimeout(() => {
           console.log('🔄 Starting background setup...');
           setupNotifications(token);
-        }, 1000); // Increased delay to ensure UI renders first
+        }, 100); // Reduced delay - notifications need to register quickly
         
       } catch (e) {
         console.log('❌ Failed to load token', e);
