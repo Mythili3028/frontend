@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { StatusBar, Alert, View, Text, ActivityIndicator } from 'react-native';
+import { StatusBar, Alert, View, Text, ActivityIndicator, AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // Navigation
@@ -58,6 +58,24 @@ export default function App() {
     };
 
     bootstrapAsync();
+  }, []);
+
+  // Add AppState listener to re-check token when app becomes active
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', nextAppState => {
+      if (nextAppState === 'active') {
+        console.log('📱 App has come to the foreground, checking for push token updates...');
+        // Use the robust registration function
+        ExpoNotificationService.registerPushToken().catch(error => {
+          console.log('⚠️ Foreground push token registration failed:', error);
+        });
+      }
+    });
+
+    return () => {
+      subscription.remove();
+      console.log('AppState listener removed.');
+    };
   }, []);
   
   // Separate function for notification setup (completely non-blocking)

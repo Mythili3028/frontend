@@ -190,26 +190,59 @@ class ExpoNotificationService {
   // Enhanced reliable registration function with proper error handling
   async registerPushToken() {
     try {
-      console.log('🚀 Starting push token registration...');
-      const userToken = await AsyncStorage.getItem('userToken');
+      console.log('🚀 Starting push token registration check...');
       
-      if (!userToken || userToken.startsWith('guest_')) {
-        console.log('👤 Guest or unauthenticated user detected: will register guest device for push');
-      } else {
-        console.log('🔑 User token found, proceeding with authenticated registration');
-      }
-
-      const token = await this.registerForPushNotifications(userToken);
-      
-      if (token) {
-        console.log('✅ Push token registration successful:', token.substring(0, 20) + '...');
-        return token;
-      } else {
-        console.log('❌ Push token registration failed');
+      // No need to proceed if on a simulator
+      if (!Device.isDevice) {
+        console.log('Not a physical device, skipping push token registration.');
         return null;
       }
+
+      // Get the new token from Expo
+      console.log('📱 [Step 1] Getting current push token from Expo...');
+      const newToken = await this.registerForPushNotificationsAsync();
+      if (!newToken) {
+        console.log('❌ Could not get a push token from Expo. Aborting.');
+        return null;
+      }
+      console.log(`📱 [Step 2] Got current token: ${newToken.substring(0, 20)}...`);
+
+      // Get the old token that we stored previously
+      const storedToken = await AsyncStorage.getItem('expoPushToken');
+
+      // Check if the token needs to be updated on the backend
+      if (newToken === storedToken) {
+        console.log('✅ Push token is already up-to-date. No action needed.');
+        return newToken;
+      }
+
+      console.log('🔄 Push token is new or has changed. Proceeding with backend registration.');
+      this.expoPushToken = newToken;
+
+      // Get user auth token to decide which endpoint to use
+      const userToken = await AsyncStorage.getItem('userToken');
+      const isGuest = !userToken || userToken.startsWith('guest_');
+
+      let registrationSuccess = false;
+      if (isGuest) {
+        console.log('👤 [Step 3b] Registering as a guest device...');
+        registrationSuccess = await this.registerGuestWithBackend();
+      } else {
+        console.log('🔑 [Step 3a] Registering as an authenticated user...');
+        registrationSuccess = await this.registerWithBackend(userToken);
+      }
+
+      // If registration was successful, store the new token
+      if (registrationSuccess) {
+        console.log('✅ [Step 4] Backend registration successful. Storing new token.');
+        await AsyncStorage.setItem('expoPushToken', newToken);
+      } else {
+        console.log('❌ [Step 4] Backend registration failed. Old token will be retried later.');
+      }
+
+      return newToken;
     } catch (error) {
-      console.error('💥 Push token registration error:', error);
+      console.error('💥 FATAL: Push token registration process failed:', error);
       return null;
     }
   }
@@ -255,8 +288,9 @@ class ExpoNotificationService {
       }
 
       // Register with our backend depending on auth state
+      console.log('📱 [Step 3] Checking user authentication status...');
       if (userToken && !userToken.startsWith('guest_')) {
-        console.log('🔄 Registering token with backend (authenticated)...');
+        console.log('📱 [Step 4a] User is authenticated. Registering with backend...');
         const backendResult = await this.registerWithBackend(userToken);
         if (backendResult) {
           console.log('✅ Backend registration successful');
@@ -264,7 +298,7 @@ class ExpoNotificationService {
           console.log('⚠️ Backend registration failed but continuing...');
         }
       } else {
-        console.log('👤 Registering guest device with backend...');
+        console.log('📱 [Step 4b] User is a guest. Registering guest device...');
         const guestResult = await this.registerGuestWithBackend();
         if (guestResult) {
           console.log('✅ Guest device registration successful');
